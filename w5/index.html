@@ -1,69 +1,753 @@
-const SHEET_NAME = 'TelepathyData';
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="./style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pen</title>
+  </head>
+  <body>
 
-// 處理前端抓取遊戲狀態 (GET) - 根據 ?room= 參數抓取對應房間
-function doGet(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-  var room = e.parameter.room || "default";
- 
-  var data = sheet.getDataRange().getValues();
-  var roomData = { status: "setup", question: "", answers: {} };
- 
-  // 尋找對應的房號 (Column A 是房號, B 是狀態, C 是題目, D 是答案)
-  for (var i = 1; i < data.length; i++) {
-    if (data[i][0] == room) {
-      roomData.status = data[i][1] || "setup";
-      roomData.question = data[i][2] || "";
-      roomData.answers = data[i][3] ? JSON.parse(data[i][3]) : {};
-      break;
+    <script src="./script.js"></script>
+  </body>
+</html>
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>雲端心電感應 ☁️ Cloud Telepathy</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts for cute typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            pastelPink: {
+              50: '#FFF0F3',
+              100: '#FFE1E7',
+              200: '#FFC2CE',
+              300: '#FF94A8',
+              400: '#FF6B8B',
+              500: '#FF8A9A',
+              600: '#E64A6E',
+            },
+            pastelBlue: {
+              50: '#F0F9FF',
+              100: '#E0F2FE',
+              200: '#BAE6FD',
+              300: '#7CD1F9',
+              400: '#38BDF8',
+              500: '#0284C7',
+            }
+          },
+          fontFamily: {
+            cute: ['"Zen Maru Gothic"', '"Fredoka"', 'sans-serif'],
+          }
+        }
+      }
     }
-  }
- 
-  return ContentService.createTextOutput(JSON.stringify(roomData))
-    .setMimeType(ContentService.MimeType.JSON);
-}
+  </script>
 
-// 處理前端更新遊戲狀態或送出答案 (POST) - 根據傳入的 room 參數更新
-function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-  var req = JSON.parse(e.postData.contents);
-  var room = req.room || "default";
- 
-  var data = sheet.getDataRange().getValues();
-  var rowIndex = -1;
- 
-  // 尋找房間在哪一列
-  for (var i = 1; i < data.length; i++) {
-    if (data[i][0] == room) {
-      rowIndex = i + 1;
-      break;
+  <style>
+    body {
+      font-family: 'Zen Maru Gothic', 'Fredoka', sans-serif;
+      background: linear-gradient(135deg, #FFF0F3 0%, #E0F2FE 50%, #FFE1E7 100%);
+      min-height: 100vh;
     }
-  }
- 
-  // 如果房間不存在，建立新房間
-  if (rowIndex === -1) {
-    sheet.appendRow([room, "setup", "", "{}"]);
-    rowIndex = sheet.getLastRow();
-  }
- 
-  var currentAnswersStr = sheet.getRange(rowIndex, 4).getValue();
-  var currentAnswers = currentAnswersStr ? JSON.parse(currentAnswersStr) : {};
- 
-  if (req.action === "reset") {
-    sheet.getRange(rowIndex, 2).setValue("setup");
-    sheet.getRange(rowIndex, 3).setValue("");
-    sheet.getRange(rowIndex, 4).setValue("{}");
-  } else if (req.action === "set_question") {
-    sheet.getRange(rowIndex, 2).setValue("playing");
-    sheet.getRange(rowIndex, 3).setValue(req.question);
-    sheet.getRange(rowIndex, 4).setValue("{}");
-  } else if (req.action === "submit_answer") {
-    currentAnswers[req.playerName] = req.answer;
-    sheet.getRange(rowIndex, 4).setValue(JSON.stringify(currentAnswers));
-  } else if (req.action === "reveal") {
-    sheet.getRange(rowIndex, 2).setValue("revealed");
-  }
 
-  return ContentService.createTextOutput(JSON.stringify({"success": true}))
-    .setMimeType(ContentService.MimeType.JSON);
-}
+    /* 3D Card Flip CSS */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
 
+    /* Custom Floating Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(2deg); }
+    }
+
+    .animate-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(255, 138, 154, 0.4); }
+      50% { box-shadow: 0 0 25px rgba(124, 209, 249, 0.7); }
+    }
+
+    .glow-effect {
+      animation: pulseGlow 3s infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-700 flex flex-col min-h-screen">
+
+  <!-- Floating Toast Notification System -->
+  <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Header Navbar -->
+  <header class="w-full bg-white/70 backdrop-blur-md border-b-4 border-pastelPink-200 sticky top-0 z-40 px-4 py-3 shadow-sm">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <!-- Title Logo -->
+      <div class="flex items-center space-x-2 cursor-pointer select-none" onclick="app.showRoomModal()">
+        <span class="text-3xl animate-float">☁️</span>
+        <div>
+          <h1 class="text-xl md:text-2xl font-black bg-gradient-to-r from-pastelPink-500 to-pastelBlue-400 bg-clip-text text-transparent">
+            雲端心電感應
+          </h1>
+          <p class="text-xs text-slate-400 tracking-wide font-medium">Cloud Telepathy Sync</p>
+        </div>
+      </div>
+
+      <!-- Controls & Status Badge -->
+      <div class="flex items-center space-x-3">
+        <!-- Current Room Badge -->
+        <div id="navRoomBadge" class="hidden items-center bg-sky-100 text-sky-600 px-3 py-1.5 rounded-full text-xs md:text-sm font-bold border border-sky-200">
+          <span class="mr-1">🏠</span> 房號: <span id="navRoomCode" class="ml-1 tracking-wider text-rose-500">----</span>
+          <button onclick="app.copyRoomLink()" title="複製房間連結" class="ml-2 hover:bg-sky-200 p-1 rounded-full transition">
+            📋
+          </button>
+        </div>
+
+        <!-- Secret Host Toggle Switch -->
+        <button id="secretHostBtn" onclick="app.toggleHostMode()" 
+                title="點擊切換房主權限" 
+                class="relative px-3 py-1.5 rounded-full bg-slate-100 border-2 border-slate-200 text-slate-400 font-bold text-xs flex items-center gap-1 hover:border-pink-300 transition duration-300">
+          <span id="hostIcon">🐣</span>
+          <span id="hostLabel">一般玩家</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Layout Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto p-4 md:p-6 flex flex-col items-center justify-start">
+
+    <!-- 1. LOGIN / JOIN ROOM SECTION -->
+    <section id="roomJoinSection" class="w-full max-w-md my-auto bg-white/90 rounded-3xl p-6 md:p-8 border-4 border-rose-200 shadow-xl text-center space-y-6">
+      <div class="space-y-2">
+        <div class="inline-block p-4 bg-rose-100 rounded-full text-4xl animate-bounce">
+          💖
+        </div>
+        <h2 class="text-2xl font-bold text-slate-700">進入心電感應大廳</h2>
+        <p class="text-sm text-slate-400">請輸入名字與房間代碼，或創建一個新房間！</p>
+      </div>
+
+      <form onsubmit="app.handleJoinRoom(event)" class="space-y-4 text-left">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1 ml-1">你的暱稱 / 姓名</label>
+          <input type="text" id="inputPlayerName" required placeholder="例如: 小莓、阿肯" 
+                 class="w-full px-4 py-3 rounded-2xl border-2 border-rose-200 focus:border-rose-400 focus:outline-none transition text-slate-700 bg-rose-50/30">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1 ml-1">房間代碼 (Room Code)</label>
+          <div class="flex gap-2">
+            <input type="text" id="inputRoomCode" required placeholder="例如: ROOM888" 
+                   class="flex-1 px-4 py-3 rounded-2xl border-2 border-sky-200 focus:border-sky-400 focus:outline-none transition uppercase text-slate-700 bg-sky-50/30 font-bold tracking-wider">
+            <button type="button" onclick="app.generateRandomRoom()" class="px-4 py-3 bg-sky-100 hover:bg-sky-200 text-sky-600 rounded-2xl font-bold text-xs border border-sky-300 transition shrink-0">
+              🎲 隨機
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-pastelPink-500 to-pastelPink-400 text-white rounded-2xl font-bold text-base shadow-lg shadow-rose-200 hover:opacity-95 transition transform active:scale-95">
+          ✨ 進入遊戲房間
+        </button>
+      </form>
+    </section>
+
+
+    <!-- 2. GAMEPLAY ROOM DASHBOARD (Initially Hidden) -->
+    <section id="gameDashboard" class="w-full space-y-6 hidden">
+      
+      <!-- Host Controls Banner (Visible only if Host Mode is unlocked) -->
+      <div id="hostPanel" class="w-full bg-gradient-to-r from-rose-100 via-pink-100 to-sky-100 rounded-3xl p-5 border-4 border-rose-300 shadow-md relative overflow-hidden hidden">
+        <div class="absolute -right-4 -bottom-4 text-6xl opacity-10">👑</div>
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center space-x-2">
+            <span class="bg-rose-500 text-white px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider">HOST</span>
+            <h3 class="font-bold text-rose-600 text-base md:text-lg">房主專用控制台</h3>
+          </div>
+          <span id="hostStatusIndicator" class="text-xs bg-white/80 px-3 py-1 rounded-full text-slate-500 font-bold border border-rose-200">
+            狀態: 讀取中...
+          </span>
+        </div>
+
+        <!-- Host Action Form: Set Question -->
+        <div id="hostSetupArea" class="space-y-3">
+          <div class="flex flex-col md:flex-row gap-2">
+            <input type="text" id="hostQuestionInput" placeholder="請輸入本輪心電感應題目..." 
+                   class="flex-1 px-4 py-2.5 rounded-2xl border-2 border-rose-300 focus:outline-none focus:border-rose-500 bg-white">
+            <button onclick="app.hostSetQuestion()" class="px-5 py-2.5 bg-rose-500 hover:bg-rose-600 text-white rounded-2xl font-bold shadow transition shrink-0">
+              🚀 開始出題
+            </button>
+          </div>
+
+          <!-- Quick Preset Questions -->
+          <div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+            <span class="font-bold text-rose-400">💡 快速題目範本:</span>
+            <button onclick="app.usePresetQuestion('想吃宵夜時第一個想到什麼？')" class="px-2.5 py-1 bg-white hover:bg-rose-50 rounded-full border border-rose-200 transition">宵夜想吃什麼？</button>
+            <button onclick="app.usePresetQuestion('去無人島只能帶一樣東西？')" class="px-2.5 py-1 bg-white hover:bg-rose-50 rounded-full border border-rose-200 transition">無人島帶什麼？</button>
+            <button onclick="app.usePresetQuestion('約會最怕遇到的突發狀況？')" class="px-2.5 py-1 bg-white hover:bg-rose-50 rounded-full border border-rose-200 transition">約會最怕什麼？</button>
+            <button onclick="app.usePresetQuestion('說到夏天會聯想到什麼顏色？')" class="px-2.5 py-1 bg-white hover:bg-rose-50 rounded-full border border-rose-200 transition">夏天代表顏色？</button>
+          </div>
+        </div>
+
+        <!-- Host Action: Reveal & Reset Buttons -->
+        <div id="hostActiveControls" class="flex flex-wrap gap-3 items-center justify-between pt-2 border-t border-rose-200/60 hidden">
+          <div class="text-sm font-bold text-slate-600">
+            已收到玩家填答：<span id="submittedCountText" class="text-rose-500 text-lg">0</span> 份
+          </div>
+          <div class="flex gap-2">
+            <button id="revealBtn" onclick="app.hostRevealAnswers()" class="px-5 py-2 bg-gradient-to-r from-sky-400 to-sky-500 hover:from-sky-500 hover:to-sky-600 text-white font-bold rounded-2xl shadow transition flex items-center gap-1">
+              ✨ 全網頁同步開牌 (Reveal)
+            </button>
+            <button onclick="app.hostResetRoom()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-600 font-bold rounded-2xl text-xs transition">
+              🔄 清空重置
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Current Question Card Area -->
+      <div class="w-full bg-white rounded-3xl p-6 border-4 border-sky-200 shadow-lg text-center space-y-3 relative overflow-hidden">
+        <div class="absolute top-0 right-0 transform translate-x-3 -translate-y-3 w-20 h-20 bg-sky-100 rounded-full opacity-50 pointer-events-none"></div>
+        <div class="inline-flex items-center space-x-1 bg-sky-100 text-sky-600 px-3 py-1 rounded-full text-xs font-bold">
+          <span class="animate-pulse">🔮</span> <span>心電感應題目</span>
+        </div>
+        <h2 id="displayQuestionText" class="text-xl md:text-3xl font-black text-slate-800 tracking-wide min-h-[2.5rem] flex items-center justify-center">
+          等待房主出題中...
+        </h2>
+      </div>
+
+      <!-- Player Input Form Card (Visible during `playing` status) -->
+      <div id="playerInputCard" class="w-full bg-gradient-to-br from-rose-50 to-pink-50 rounded-3xl p-5 border-2 border-rose-200 shadow-md space-y-3 hidden">
+        <label class="block text-sm font-bold text-rose-500 flex items-center gap-1">
+          <span>✏️</span> 你的直覺答案是？ (不會公開直到開牌)
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="playerAnswerInput" placeholder="填寫你的答案..." 
+                 class="flex-1 px-4 py-3 rounded-2xl border-2 border-rose-300 focus:outline-none focus:border-rose-500 text-base bg-white">
+          <button onclick="app.submitPlayerAnswer()" class="px-6 py-3 bg-pastelPink-500 hover:bg-pastelPink-600 text-white font-bold rounded-2xl shadow transition shrink-0 active:scale-95">
+            💖 送出答案
+          </button>
+        </div>
+        <div id="mySubmissionStatus" class="text-xs text-rose-400 font-bold hidden">
+          ✅ 你已成功送出答案！可以在開牌前隨時重新修改。
+        </div>
+      </div>
+
+      <!-- Live Participant 3D Cards Grid -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-2">
+          <h3 class="text-base font-bold text-slate-600 flex items-center gap-1">
+            <span>🃏</span> 玩家卡牌牆 (<span id="cardsCount">0</span>)
+          </h3>
+          <span id="gameStageBadge" class="text-xs bg-slate-200 text-slate-600 px-3 py-1 rounded-full font-bold">
+            準備階段 setup
+          </span>
+        </div>
+
+        <!-- 3D Cards Container -->
+        <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          <!-- Dynamically Rendered Cards go here -->
+        </div>
+
+        <!-- Empty State Prompt -->
+        <div id="emptyCardsState" class="w-full text-center py-12 bg-white/50 rounded-3xl border-2 border-dashed border-slate-300 space-y-2">
+          <div class="text-4xl opacity-60">☁️</div>
+          <p class="text-slate-400 text-sm font-medium">目前還沒有玩家送出答案喔~</p>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Cute Footer -->
+  <footer class="w-full text-center py-4 text-xs text-slate-400 font-medium">
+    雲端心電感應 &copy; Cloud Telepathy • 雙色軟糖可愛風格
+  </footer>
+
+  <!-- Application Logic JavaScript -->
+  <script>
+    // Configuration constants
+    const SHEET_NAME = 'TelepathyData';
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwPLRBwdhW7h6gS4UU_QqkXAKIV3gcvmUxaDpdfTQ482i6JY9V7GLodGAsaQ1Zy09jcng/exec";
+
+    // Cute Avatar Preset List
+    const AVATARS = ['🐱', '🐰', '🦊', '🐻', '🐼', '🐥', '🦄', '🐶', '🐹', '🐧', '🐙', '🐸'];
+
+    class TelepathyApp {
+      constructor() {
+        this.room = '';
+        this.playerName = '';
+        this.isHost = false;
+        this.gameState = {
+          status: 'setup', // setup | playing | revealed
+          question: '',
+          answers: {}
+        };
+        this.pollingTimer = null;
+        this.hasFlippedSoundPlayed = false;
+
+        this.init();
+      }
+
+      init() {
+        // Read Room Code from URL query parameters if present
+        const urlParams = new URLSearchParams(window.location.search);
+        const roomFromUrl = urlParams.get('room');
+        if (roomFromUrl) {
+          document.getElementById('inputRoomCode').value = roomFromUrl.toUpperCase();
+        }
+
+        // Check localStorage for saved name
+        const savedName = localStorage.getItem('telepathy_player_name');
+        if (savedName) {
+          document.getElementById('inputPlayerName').value = savedName;
+        }
+      }
+
+      // Helper: Toast Notifications
+      showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        
+        let bgClass = 'bg-slate-800 text-white';
+        if (type === 'success') bgClass = 'bg-emerald-500 text-white';
+        if (type === 'pink') bgClass = 'bg-rose-500 text-white';
+        if (type === 'blue') bgClass = 'bg-sky-500 text-white';
+
+        toast.className = `pointer-events-auto flex items-center space-x-2 px-4 py-2.5 rounded-2xl shadow-lg ${bgClass} text-xs md:text-sm font-bold transform transition-all duration-300 translate-y-[-10px] opacity-0`;
+        toast.innerHTML = `<span>✨</span><span>${message}</span>`;
+        
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.classList.remove('translate-y-[-10px]', 'opacity-0');
+        }, 10);
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-[-10px]');
+          setTimeout(() => toast.remove(), 300);
+        }, 3000);
+      }
+
+      // Audio Tone Generator (Synth Chimes)
+      playAudioTone(freq = 523.25, type = 'sine') {
+        try {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContext) return;
+          const ctx = new AudioContext();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(0.1, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.5);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.5);
+        } catch (e) {
+          // Ignore browser audio policy restrictions
+        }
+      }
+
+      // Random Room Code Generator
+      generateRandomRoom() {
+        const prefix = ['LOVE', 'PINK', 'BLUE', 'MIND', 'STAR', 'CUTE'];
+        const randomPrefix = prefix[Math.floor(Math.random() * prefix.length)];
+        const randomNum = Math.floor(100 + Math.random() * 900);
+        document.getElementById('inputRoomCode').value = `${randomPrefix}${randomNum}`;
+        this.showToast('已產生隨機房號！', 'blue');
+      }
+
+      // Join Room Form Handler
+      handleJoinRoom(e) {
+        e.preventDefault();
+        const name = document.getElementById('inputPlayerName').value.trim();
+        const code = document.getElementById('inputRoomCode').value.trim().toUpperCase();
+
+        if (!name || !code) {
+          this.showToast('請填寫完整姓名與房號喔！', 'pink');
+          return;
+        }
+
+        this.playerName = name;
+        this.room = code;
+        localStorage.setItem('telepathy_player_name', name);
+
+        // Update URL query string without reloading page
+        const newUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?room=' + encodeURIComponent(code);
+        window.history.pushState({path: newUrl}, '', newUrl);
+
+        // Update UI View
+        document.getElementById('roomJoinSection').classList.add('hidden');
+        document.getElementById('gameDashboard').classList.remove('hidden');
+        document.getElementById('navRoomBadge').classList.remove('hidden');
+        document.getElementById('navRoomBadge').classList.add('flex');
+        document.getElementById('navRoomCode').innerText = code;
+
+        this.showToast(`成功進入房間 [${code}] ！`, 'success');
+        
+        // Start Polling immediately
+        this.fetchGameState();
+        this.startPolling();
+      }
+
+      // Copy Room Link to Clipboard
+      copyRoomLink() {
+        const url = window.location.href;
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(url).then(() => {
+            this.showToast('房間連結已複製到剪貼簿！', 'success');
+          }).catch(() => this.fallbackCopy(url));
+        } else {
+          this.fallbackCopy(url);
+        }
+      }
+
+      fallbackCopy(text) {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        try {
+          document.execCommand('copy');
+          this.showToast('房間連結已複製！', 'success');
+        } catch (err) {
+          this.showToast('複製失敗，請手動複製網址', 'pink');
+        }
+        document.body.removeChild(textArea);
+      }
+
+      // Hidden Host Mode Toggle Button
+      toggleHostMode() {
+        this.isHost = !this.isHost;
+        const btn = document.getElementById('secretHostBtn');
+        const icon = document.getElementById('hostIcon');
+        const label = document.getElementById('hostLabel');
+        const panel = document.getElementById('hostPanel');
+
+        if (this.isHost) {
+          btn.className = "relative px-3 py-1.5 rounded-full bg-rose-500 border-2 border-rose-600 text-white font-bold text-xs flex items-center gap-1 shadow-md animate-pulse";
+          icon.innerText = "👑";
+          label.innerText = "房主模式";
+          panel.classList.remove('hidden');
+          this.showToast('已解鎖房主控制權限！👑', 'pink');
+          this.playAudioTone(783.99, 'triangle');
+        } else {
+          btn.className = "relative px-3 py-1.5 rounded-full bg-slate-100 border-2 border-slate-200 text-slate-400 font-bold text-xs flex items-center gap-1 hover:border-pink-300 transition duration-300";
+          icon.innerText = "🐣";
+          label.innerText = "一般玩家";
+          panel.classList.add('hidden');
+          this.showToast('已切換為玩家視角', 'blue');
+        }
+        this.renderUI();
+      }
+
+      // Polling Mechanics (Every 2 seconds)
+      startPolling() {
+        if (this.pollingTimer) clearInterval(this.pollingTimer);
+        this.pollingTimer = setInterval(() => {
+          this.fetchGameState();
+        }, 2000);
+      }
+
+      stopPolling() {
+        if (this.pollingTimer) clearInterval(this.pollingTimer);
+      }
+
+      // GAS API Integration (GET)
+      async fetchGameState() {
+        if (!this.room) return;
+        try {
+          const url = `${GAS_API_URL}?room=${encodeURIComponent(this.room)}`;
+          const response = await fetch(url, { method: 'GET' });
+          if (response.ok) {
+            const data = await response.json();
+            
+            // Check state changes to play audio effect
+            if (this.gameState.status !== 'revealed' && data.status === 'revealed') {
+              this.playAudioTone(880, 'sine');
+            }
+
+            this.gameState = data;
+            this.renderUI();
+          }
+        } catch (error) {
+          console.error("Fetch State Error:", error);
+        }
+      }
+
+      // GAS API Integration (POST Helper)
+      async sendAction(payload) {
+        try {
+          payload.room = this.room;
+          const response = await fetch(GAS_API_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8'
+            },
+            body: JSON.stringify(payload)
+          });
+          const result = await response.json();
+          // Immediately sync after POST action
+          this.fetchGameState();
+          return result;
+        } catch (error) {
+          console.error("Send Action Error:", error);
+          this.showToast('與雲端連線異常，請重新嘗試', 'pink');
+        }
+      }
+
+      // Host Action: Set Question
+      async hostSetQuestion() {
+        const input = document.getElementById('hostQuestionInput');
+        const qText = input.value.trim();
+        if (!qText) {
+          this.showToast('請先輸入題目內容！', 'pink');
+          return;
+        }
+        this.showToast('正在發布題目...', 'blue');
+        await this.sendAction({
+          action: 'set_question',
+          question: qText
+        });
+        input.value = '';
+        this.showToast('題目已發布！大家開始答題！', 'success');
+      }
+
+      usePresetQuestion(text) {
+        document.getElementById('hostQuestionInput').value = text;
+      }
+
+      // Host Action: Reveal Answers
+      async hostRevealAnswers() {
+        this.showToast('亮牌訊號傳送中... 🎴', 'pink');
+        await this.sendAction({ action: 'reveal' });
+        this.showToast('已發送全網頁同步開牌！✨', 'success');
+      }
+
+      // Host Action: Reset Game
+      async hostResetRoom() {
+        if (!confirm('確定要重置目前房間與所有答案嗎？')) return;
+        await this.sendAction({ action: 'reset' });
+        this.hasFlippedSoundPlayed = false;
+        this.showToast('房間已重新初始化', 'blue');
+      }
+
+      // Player Action: Submit Answer
+      async submitPlayerAnswer() {
+        const input = document.getElementById('playerAnswerInput');
+        const ans = input.value.trim();
+        if (!ans) {
+          this.showToast('請輸入你的答案！', 'pink');
+          return;
+        }
+
+        this.showToast('正在傳送答案到雲端...', 'blue');
+        await this.sendAction({
+          action: 'submit_answer',
+          playerName: this.playerName,
+          answer: ans
+        });
+        this.showToast('答案成功送出！等待房主開牌 💖', 'success');
+        this.playAudioTone(587.33, 'triangle');
+      }
+
+      // Render Dynamic UI based on current Game State
+      renderUI() {
+        const { status, question, answers } = this.gameState;
+
+        // 1. Question Text
+        const displayQ = document.getElementById('displayQuestionText');
+        if (question) {
+          displayQ.innerText = question;
+        } else {
+          displayQ.innerText = "等待房主出題中... 💭✨";
+        }
+
+        // 2. Status Badge Text
+        const stageBadge = document.getElementById('gameStageBadge');
+        const hostStatusInd = document.getElementById('hostStatusIndicator');
+
+        if (status === 'setup') {
+          stageBadge.innerText = '🎯 準備出題中';
+          stageBadge.className = 'text-xs bg-slate-200 text-slate-600 px-3 py-1 rounded-full font-bold';
+          if (hostStatusInd) hostStatusInd.innerText = "狀態: 出題準備階段";
+        } else if (status === 'playing') {
+          stageBadge.innerText = '✏️ 玩家作答中';
+          stageBadge.className = 'text-xs bg-rose-100 text-rose-600 px-3 py-1 rounded-full font-bold animate-pulse';
+          if (hostStatusInd) hostStatusInd.innerText = "狀態: 正在收集答案...";
+        } else if (status === 'revealed') {
+          stageBadge.innerText = '✨ 答案已開牌';
+          stageBadge.className = 'text-xs bg-sky-100 text-sky-600 px-3 py-1 rounded-full font-bold';
+          if (hostStatusInd) hostStatusInd.innerText = "狀態: 揭曉答案中";
+        }
+
+        // 3. Host Control Areas Visibility
+        const setupArea = document.getElementById('hostSetupArea');
+        const activeControls = document.getElementById('hostActiveControls');
+        const submittedCountText = document.getElementById('submittedCountText');
+
+        const submittedNum = Object.keys(answers || {}).length;
+        if (submittedCountText) submittedCountText.innerText = submittedNum;
+
+        if (status === 'setup') {
+          setupArea.classList.remove('hidden');
+          activeControls.classList.add('hidden');
+        } else {
+          setupArea.classList.add('hidden');
+          activeControls.classList.remove('hidden');
+        }
+
+        // 4. Player Answer Input Card Visibility
+        const inputCard = document.getElementById('playerInputCard');
+        const myStatusMsg = document.getElementById('mySubmissionStatus');
+        const answerInput = document.getElementById('playerAnswerInput');
+
+        if (status === 'playing') {
+          inputCard.classList.remove('hidden');
+          if (answers && answers[this.playerName]) {
+            myStatusMsg.classList.remove('hidden');
+            if (document.activeElement !== answerInput) {
+              answerInput.value = answers[this.playerName];
+            }
+          } else {
+            myStatusMsg.classList.add('hidden');
+          }
+        } else {
+          inputCard.classList.add('hidden');
+        }
+
+        // 5. Render Cards Grid with 3D Flip Effects
+        this.renderCardsGrid(answers || {}, status);
+      }
+
+      // Deterministic Avatar Picker based on Player Name
+      getAvatarForPlayer(name) {
+        let hash = 0;
+        for (let i = 0; i < name.length; i++) {
+          hash = name.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        const index = Math.abs(hash) % AVATARS.length;
+        return AVATARS[index];
+      }
+
+      // Render 3D Cards Grid
+      renderCardsGrid(answers, status) {
+        const grid = document.getElementById('cardsGrid');
+        const emptyState = document.getElementById('emptyCardsState');
+        const cardsCount = document.getElementById('cardsCount');
+
+        const players = Object.keys(answers);
+        cardsCount.innerText = players.length;
+
+        if (players.length === 0) {
+          grid.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+        
+        // Build card elements
+        const isRevealed = (status === 'revealed');
+
+        // Play audio chime once when flipping occurs
+        if (isRevealed && !this.hasFlippedSoundPlayed) {
+          this.hasFlippedSoundPlayed = true;
+          this.playAudioTone(659.25, 'sine');
+        } else if (!isRevealed) {
+          this.hasFlippedSoundPlayed = false;
+        }
+
+        grid.innerHTML = players.map(name => {
+          const ansText = answers[name];
+          const avatar = this.getAvatarForPlayer(name);
+          const isSelf = (name === this.playerName);
+
+          return `
+            <div class="perspective-1000 w-full h-44">
+              <div class="transform-style-3d relative w-full h-full rounded-3xl cursor-pointer ${isRevealed ? 'rotate-y-180' : ''}">
+                
+                <!-- CARD BACK (HIDDEN ANSWER / COVER STATE) -->
+                <div class="backface-hidden absolute inset-0 w-full h-full bg-gradient-to-br from-rose-200 to-pink-300 rounded-3xl border-4 border-white shadow-md p-4 flex flex-col justify-between items-center text-center select-none overflow-hidden">
+                  <div class="absolute -right-4 -top-4 w-16 h-16 bg-white/20 rounded-full pointer-events-none"></div>
+                  
+                  <div class="flex items-center space-x-1 bg-white/70 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-rose-600 shadow-sm">
+                    <span>${avatar}</span>
+                    <span class="truncate max-w-[100px]">${name}</span>
+                    ${isSelf ? '<span class="text-[10px] bg-rose-500 text-white px-1.5 py-0.2 rounded-full">你</span>' : ''}
+                  </div>
+
+                  <div class="my-auto space-y-1">
+                    <div class="text-3xl animate-bounce">❓</div>
+                    <p class="text-xs font-bold text-rose-700/80">心電感應鎖定中</p>
+                  </div>
+
+                  <div class="w-full bg-white/40 py-1 rounded-xl text-[11px] font-bold text-rose-800">
+                    已完成填答 ✏️
+                  </div>
+                </div>
+
+                <!-- CARD FRONT (REVEALED ANSWER STATE) -->
+                <div class="rotate-y-180 backface-hidden absolute inset-0 w-full h-full bg-gradient-to-br from-sky-100 via-white to-sky-50 rounded-3xl border-4 border-sky-300 shadow-xl p-4 flex flex-col justify-between items-center text-center select-none">
+                  <div class="flex items-center space-x-1 bg-sky-200/80 px-3 py-1 rounded-full text-xs font-bold text-sky-700">
+                    <span>${avatar}</span>
+                    <span class="truncate max-w-[120px]">${name}</span>
+                  </div>
+
+                  <div class="my-auto px-2">
+                    <p class="text-lg md:text-xl font-black text-slate-800 break-all leading-tight">
+                      "${ansText}"
+                    </p>
+                  </div>
+
+                  <div class="text-[10px] font-bold text-sky-400 tracking-wider">
+                    ✨ TELEPATHY REVEALED
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // Initialize App Instance on Window Load
+    let app;
+    window.addEventListener('DOMContentLoaded', () => {
+      app = new TelepathyApp();
+    });
+  </script>
+</body>
+</html>
