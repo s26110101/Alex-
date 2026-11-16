@@ -154,6 +154,10 @@
             background-color: #b19cd9; /* 神秘粉紫（給作業四使用） */
         }
 
+        .quest-btn.unlocked.orange-color {
+            background-color: #ff914d; /* 能量亮橘（給作業五使用） */
+        }
+
         /* 解鎖按鈕 Hover 效果 */
         .quest-btn.unlocked:hover {
             transform: translateY(-4px);
@@ -173,6 +177,11 @@
 
         .quest-btn.unlocked.purple-color:hover {
             box-shadow: 0 10px 0px #000000, 0 0 15px rgba(177, 156, 217, 0.6);
+            background-color: #ffde59;
+        }
+
+        .quest-btn.unlocked.orange-color:hover {
+            box-shadow: 0 10px 0px #000000, 0 0 15px rgba(255, 145, 77, 0.6);
             background-color: #ffde59;
         }
 
@@ -280,12 +289,13 @@
                 <span class="arrow">&rarr;</span>
             </a>
 
-            <!-- 按鈕 5 ~ 16 (未解鎖) -->
-            <div class="quest-btn locked">
-                <span class="btn-text">Week 5-關卡未解鎖</span>
-                <span class="lock-icon">🔒</span>
-            </div>
+            <!-- 按鈕 5 (已解鎖：心電感應) -->
+            <a href="w5/index.html" class="quest-btn unlocked orange-color">
+                <span class="btn-text">🔮 Week 5-心電感應</span>
+                <span class="arrow">&rarr;</span>
+            </a>
 
+            <!-- 按鈕 6 ~ 16 (未解鎖) -->
             <div class="quest-btn locked">
                 <span class="btn-text">Week 6-關卡未解鎖</span>
                 <span class="lock-icon">🔒</span>
